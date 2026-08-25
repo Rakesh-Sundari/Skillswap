@@ -70,10 +70,11 @@ export class SkillsComponent implements OnInit, OnDestroy {
   }
   // Add missing property for suggestedSkills
   suggestedSkills: SkillCard[] = [];
-  // Add missing methods for template
-  onSearch() {
-    // Implement search logic or leave empty for now
-    // This can trigger filtering if needed
+  private searchInputSubject = new Subject<string>();
+
+  onSearch(value: string = '') {
+    const normalizedValue = (value || '').trim();
+    this.searchInputSubject.next(normalizedValue);
   }
 
   onCategoryChange() {
@@ -395,6 +396,17 @@ export class SkillsComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
+    this.searchInputSubject
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((term: string) => {
+        this.searchTerm = term;
+        this.cdr.detectChanges();
+      });
+
     this.authService.currentUser$.subscribe(user => {
       this.currentUser = user;
       this.loadSkillsFromBackend();
@@ -443,6 +455,7 @@ export class SkillsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.reloadSubject.complete();
+    this.searchInputSubject.complete();
     this.destroy$.next();
     this.destroy$.complete();
   }
